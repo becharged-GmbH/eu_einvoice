@@ -422,6 +422,10 @@ msgstr "Rechnungs-ID"
 msgid "Issue Date"
 msgstr "Ausstellungsdatum"
 
+#: eu_einvoice/custom_fields.py:59
+msgid "Issued by the buyer on behalf of the supplier (type code 389)."
+msgstr "Vom Leistungsempfänger im Namen des Lieferanten ausgestellt (Typcode 389)."
+
 #. Label of a Link field in DocType 'E Invoice Item'
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_item/e_invoice_item.json
 msgid "Item"
@@ -574,6 +578,10 @@ msgstr "Ausgangsrechnung"
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json
 msgid "Sales Invoice Number Field"
 msgstr "Rechnungsnummer-Feld"
+
+#: eu_einvoice/custom_fields.py:55
+msgid "Self-billed Invoice"
+msgstr "Gutschrift (Self-Billing)"
 
 #. Label of a Tab Break field in DocType 'E Invoice Import'
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json

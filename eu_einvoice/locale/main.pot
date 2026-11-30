@@ -421,6 +421,10 @@ msgstr ""
 msgid "Issue Date"
 msgstr ""
 
+#: eu_einvoice/custom_fields.py:59
+msgid "Issued by the buyer on behalf of the supplier (type code 389)."
+msgstr ""
+
 #. Label of a Link field in DocType 'E Invoice Item'
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_item/e_invoice_item.json
 msgid "Item"
@@ -572,6 +576,10 @@ msgstr ""
 #. Label of a Autocomplete field in DocType 'E Invoice Settings'
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json
 msgid "Sales Invoice Number Field"
+msgstr ""
+
+#: eu_einvoice/custom_fields.py:55
+msgid "Self-billed Invoice"
 msgstr ""
 
 #. Label of a Tab Break field in DocType 'E Invoice Import'
