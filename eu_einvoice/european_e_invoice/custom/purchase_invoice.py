@@ -3,8 +3,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import frappe
+from drafthorse.models.accounting import ApplicableTradeTax, AppliedTradeTax
 from drafthorse.models.document import Document, IncludedNote
 from drafthorse.models.party import TaxRegistration
+from drafthorse.models.trade import LogisticsServiceCharge
 from drafthorse.models.tradelines import LineItem
 from frappe import _
 from frappe.core.utils import html2text
@@ -239,12 +241,10 @@ class PurchaseInvoiceEInvoiceGenerator(EInvoiceGenerator):
 		self.doc.trade.items.add(li)
 
 	def _set_line_tax(self, li: LineItem, item: PurchaseInvoiceItem):
-		code_sources = [
+		code_sources = self._get_tax_code_sources(
 			("Item Tax Template", item.item_tax_template),
 			("Account", item.expense_account),
-			("Tax Category", self.invoice.tax_category),
-			("Purchase Taxes and Charges Template", self.invoice.taxes_and_charges),
-		]
+		)
 
 		tax = li.settlement.trade_tax
 		tax.type_code = "VAT"
@@ -259,6 +259,107 @@ class PurchaseInvoiceEInvoiceGenerator(EInvoiceGenerator):
 
 		if tax.rate_applicable_percent._value == 0:
 			tax.exemption_reason_code = vat_exemption_reason_codes.get(code_sources).upper()
+
+	# The tax methods below follow the base class. Only the code lookup differs:
+	# it uses the Purchase Taxes and Charges Template.
+	def _add_taxes_and_charges(self) -> bool:
+		tax_added = False
+		for i, tax in enumerate(self.invoice.taxes):
+			if tax.charge_type == "Actual" and self.profile >= EInvoiceProfile.EXTENDED:
+				self._add_service_charge(i, tax)
+			elif tax.charge_type == "On Net Total":
+				self._add_net_total_tax(tax)
+				tax_added = True
+			elif tax.charge_type in ("On Previous Row Amount", "On Previous Row Total"):
+				self._add_previous_row_tax(i, tax)
+				tax_added = True
+
+		return tax_added
+
+	def _add_service_charge(self, i: int, tax):
+		service_charge = LogisticsServiceCharge()
+		service_charge.description = tax.description
+		service_charge.applied_amount = tax.tax_amount
+
+		if len(self.invoice.taxes) > i + 1:
+			vat_line = self.invoice.taxes[i + 1]
+			if vat_line.charge_type in ("On Previous Row Amount", "On Previous Row Total"):
+				# Add applied VAT for the service charge (BR-FXEXT-S-08)
+				service_charge_tax = AppliedTradeTax()
+				service_charge_tax.type_code = "VAT"
+				service_charge_tax.rate_applicable_percent = vat_line.rate
+				service_charge_tax.category_code = duty_tax_fee_category_codes.get(
+					self._get_tax_code_sources(("Account", vat_line.account_head))
+				)
+				service_charge.trade_tax.add(service_charge_tax)
+
+		self.doc.trade.settlement.service_charge.add(service_charge)
+
+	def _add_net_total_tax(self, tax):
+		trade_tax = ApplicableTradeTax()
+		trade_tax.calculated_amount = tax.tax_amount
+		trade_tax.type_code = "VAT"
+		trade_tax.category_code = duty_tax_fee_category_codes.get(
+			self._get_tax_code_sources(("Account", tax.account_head))
+		)
+		tax_rate = tax.rate or frappe.db.get_value("Account", tax.account_head, "tax_rate") or 0
+		trade_tax.rate_applicable_percent = tax_rate
+
+		if len(self.invoice.taxes) == 1:
+			trade_tax.basis_amount = self.invoice.net_total
+			if len(self.item_tax_rates) == 1 and tax_rate == 0:
+				# The tax row has no rate, so use the one rate of the line items.
+				trade_tax.rate_applicable_percent = self.item_tax_rates.pop()
+		elif hasattr(tax, "net_amount"):
+			trade_tax.basis_amount = tax.net_amount
+		elif hasattr(tax, "custom_net_amount"):
+			trade_tax.basis_amount = tax.custom_net_amount
+		elif tax.tax_amount and tax_rate:
+			# Basis amount unknown: calculate it back from the tax amount.
+			trade_tax.basis_amount = round(tax.tax_amount / tax_rate * 100, 2)
+		else:
+			trade_tax.basis_amount = 0
+
+		self.doc.trade.settlement.trade_tax.add(trade_tax)
+
+	def _add_previous_row_tax(self, i: int, tax):
+		previous_row = self.invoice.taxes[i - 1]
+
+		trade_tax = ApplicableTradeTax()
+		if tax.charge_type == "On Previous Row Amount":
+			trade_tax.basis_amount = previous_row.tax_amount
+		else:
+			trade_tax.basis_amount = previous_row.total
+		trade_tax.rate_applicable_percent = tax.rate
+		trade_tax.calculated_amount = tax.tax_amount
+
+		# VAT on a service charge, otherwise a surcharge on existing taxes
+		trade_tax.type_code = "VAT" if previous_row.charge_type == "Actual" else "SUR"
+		trade_tax.category_code = duty_tax_fee_category_codes.get(
+			self._get_tax_code_sources(("Account", tax.account_head))
+		)
+		self.doc.trade.settlement.trade_tax.add(trade_tax)
+
+	def _add_empty_tax(self):
+		"""Add a 0% tax, because a VAT breakdown is mandatory."""
+		code_sources = self._get_tax_code_sources()
+
+		trade_tax = ApplicableTradeTax()
+		trade_tax.type_code = "VAT"  # [CII-DT-037] - TypeCode shall be 'VAT'
+		trade_tax.category_code = duty_tax_fee_category_codes.get(code_sources)
+		trade_tax.basis_amount = self.invoice.net_total
+		trade_tax.rate_applicable_percent = 0
+		trade_tax.calculated_amount = 0
+		trade_tax.exemption_reason_code = vat_exemption_reason_codes.get(code_sources).upper()
+		self.doc.trade.settlement.trade_tax.add(trade_tax)
+
+	def _get_tax_code_sources(self, *records: tuple[str, str | None]) -> list[tuple[str, str | None]]:
+		"""Records to look up tax codes from, most specific first."""
+		return [
+			*records,
+			("Tax Category", self.invoice.tax_category),
+			("Purchase Taxes and Charges Template", self.invoice.taxes_and_charges),
+		]
 
 	def _add_payment_means(self):
 		# The base class would add the company's own IBAN, but here the supplier is the payee.
