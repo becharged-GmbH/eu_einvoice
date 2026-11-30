@@ -12,6 +12,12 @@
   "error_action_on_save",
   "error_action_on_submit",
   "sales_invoice_number_field",
+  "purchase_invoice_section",
+  "validate_purchase_invoice_on_save",
+  "validate_purchase_invoice_on_submit",
+  "column_break_pinv",
+  "purchase_invoice_error_action_on_save",
+  "purchase_invoice_error_action_on_submit",
   "section_break_yldr",
   "auto_attach_xml",
   "attach_field_for_xml_file"
@@ -74,13 +80,49 @@
    "fieldname": "sales_invoice_number_field",
    "fieldtype": "Autocomplete",
    "label": "Sales Invoice Number Field"
+  },
+  {
+   "description": "Only for self-billed Purchase Invoices",
+   "fieldname": "purchase_invoice_section",
+   "fieldtype": "Section Break",
+   "label": "Purchase Invoice"
+  },
+  {
+   "default": "1",
+   "fieldname": "validate_purchase_invoice_on_save",
+   "fieldtype": "Check",
+   "label": "Validate Purchase Invoice on Save"
+  },
+  {
+   "default": "1",
+   "fieldname": "validate_purchase_invoice_on_submit",
+   "fieldtype": "Check",
+   "label": "Validate Purchase Invoice on Submit"
+  },
+  {
+   "fieldname": "column_break_pinv",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "validate_purchase_invoice_on_save",
+   "fieldname": "purchase_invoice_error_action_on_save",
+   "fieldtype": "Select",
+   "label": "Action on Validation Error during Save",
+   "options": "\nWarning Message\nError Message"
+  },
+  {
+   "depends_on": "validate_purchase_invoice_on_submit",
+   "fieldname": "purchase_invoice_error_action_on_submit",
+   "fieldtype": "Select",
+   "label": "Action on Validation Error during Submit",
+   "options": "\nWarning Message\nError Message"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-02-06 17:52:09.990716",
+ "modified": "2026-11-30 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "European e-Invoice",
  "name": "E Invoice Settings",

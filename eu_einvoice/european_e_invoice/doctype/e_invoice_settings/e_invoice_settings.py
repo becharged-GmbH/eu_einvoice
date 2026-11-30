@@ -20,7 +20,11 @@ class EInvoiceSettings(Document):
 		auto_attach_xml: DF.Check
 		error_action_on_save: DF.Literal["", "Warning Message", "Error Message"]
 		error_action_on_submit: DF.Literal["", "Warning Message", "Error Message"]
+		purchase_invoice_error_action_on_save: DF.Literal["", "Warning Message", "Error Message"]
+		purchase_invoice_error_action_on_submit: DF.Literal["", "Warning Message", "Error Message"]
 		sales_invoice_number_field: DF.Autocomplete | None
+		validate_purchase_invoice_on_save: DF.Check
+		validate_purchase_invoice_on_submit: DF.Check
 		validate_sales_invoice_on_save: DF.Check
 		validate_sales_invoice_on_submit: DF.Check
 	# end: auto-generated types
@@ -30,6 +34,10 @@ class EInvoiceSettings(Document):
 			self.error_action_on_save = ""
 		if not self.validate_sales_invoice_on_submit:
 			self.error_action_on_submit = ""
+		if not self.validate_purchase_invoice_on_save:
+			self.purchase_invoice_error_action_on_save = ""
+		if not self.validate_purchase_invoice_on_submit:
+			self.purchase_invoice_error_action_on_submit = ""
 
 	def validate(self):
 		"""Validate E Invoice Settings before save."""
@@ -60,20 +68,40 @@ class EInvoiceSettings(Document):
 				)
 			)
 
-	def should_validate(self, docstatus: DocStatus) -> bool:
-		"""Return True if a Sales Invoice should be validated."""
-		return (docstatus == DocStatus.submitted() and self.validate_sales_invoice_on_submit) or (
-			docstatus == DocStatus.draft() and self.validate_sales_invoice_on_save
+	def should_validate(self, docstatus: DocStatus, doctype: str = "Sales Invoice") -> bool:
+		"""Return True if an invoice of this doctype should be validated."""
+		fields = self._get_validation_fields(doctype)
+		return (docstatus == DocStatus.submitted() and self.get(fields["validate_on_submit"])) or (
+			docstatus == DocStatus.draft() and self.get(fields["validate_on_save"])
 		)
 
-	def should_raise_exception(self, docstatus: DocStatus) -> bool:
+	def should_raise_exception(self, docstatus: DocStatus, doctype: str = "Sales Invoice") -> bool:
 		"""Return True if the error action is set to 'Error Message'."""
-		return (docstatus == DocStatus.submitted() and self.error_action_on_submit == "Error Message") or (
-			docstatus == DocStatus.draft() and self.error_action_on_save == "Error Message"
+		fields = self._get_validation_fields(doctype)
+		return (
+			docstatus == DocStatus.submitted() and self.get(fields["error_action_on_submit"]) == "Error Message"
+		) or (docstatus == DocStatus.draft() and self.get(fields["error_action_on_save"]) == "Error Message")
+
+	def should_show_message(self, docstatus: DocStatus, doctype: str = "Sales Invoice") -> bool:
+		"""Return True if any error action is set."""
+		fields = self._get_validation_fields(doctype)
+		return (docstatus == DocStatus.submitted() and self.get(fields["error_action_on_submit"])) or (
+			docstatus == DocStatus.draft() and self.get(fields["error_action_on_save"])
 		)
 
-	def should_show_message(self, docstatus: DocStatus) -> bool:
-		"""Return True if any error action is set."""
-		return (docstatus == DocStatus.submitted() and self.error_action_on_submit) or (
-			docstatus == DocStatus.draft() and self.error_action_on_save
-		)
+	def _get_validation_fields(self, doctype: str) -> dict[str, str]:
+		"""Return the settings fieldnames that control validation for this doctype."""
+		if doctype == "Purchase Invoice":
+			return {
+				"validate_on_save": "validate_purchase_invoice_on_save",
+				"validate_on_submit": "validate_purchase_invoice_on_submit",
+				"error_action_on_save": "purchase_invoice_error_action_on_save",
+				"error_action_on_submit": "purchase_invoice_error_action_on_submit",
+			}
+
+		return {
+			"validate_on_save": "validate_sales_invoice_on_save",
+			"validate_on_submit": "validate_sales_invoice_on_submit",
+			"error_action_on_save": "error_action_on_save",
+			"error_action_on_submit": "error_action_on_submit",
+		}

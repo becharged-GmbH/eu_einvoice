@@ -534,7 +534,7 @@ msgstr "Profil"
 #. Linked DocType in E Invoice Import's connections
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json
 msgid "Purchase Invoice"
-msgstr ""
+msgstr "Eingangsrechnung"
 
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:644
 msgid "Purchase Invoice {0} is already linked to E Invoice Import {1}"
@@ -804,3 +804,17 @@ msgstr "{0} Zeile #{1}: Typ '{2}' wird in der E-Rechnung nicht unterstützt"
 msgid "{0}: Only one mode of payment will be considered in the e-invoice."
 msgstr "{0}: Nur eine Zahlungsart wird in der E-Rechnung berücksichtigt."
 
+#. Label of a Check field in DocType 'E Invoice Settings'
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json
+msgid "Validate Purchase Invoice on Save"
+msgstr "E-Rechnung beim Speichern validieren"
+
+#. Label of a Check field in DocType 'E Invoice Settings'
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json
+msgid "Validate Purchase Invoice on Submit"
+msgstr "E-Rechnung beim Buchen validieren"
+
+#. Description of a Section Break field in DocType 'E Invoice Settings'
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json
+msgid "Only for self-billed Purchase Invoices"
+msgstr "Nur für Gutschriften (Self-Billing)"

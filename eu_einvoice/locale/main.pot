@@ -804,3 +804,17 @@ msgstr ""
 msgid "{0}: Only one mode of payment will be considered in the e-invoice."
 msgstr ""
 
+#. Label of a Check field in DocType 'E Invoice Settings'
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json
+msgid "Validate Purchase Invoice on Save"
+msgstr ""
+
+#. Label of a Check field in DocType 'E Invoice Settings'
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json
+msgid "Validate Purchase Invoice on Submit"
+msgstr ""
+
+#. Description of a Section Break field in DocType 'E Invoice Settings'
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json
+msgid "Only for self-billed Purchase Invoices"
+msgstr ""
